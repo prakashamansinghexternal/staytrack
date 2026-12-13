@@ -76,7 +76,7 @@ export default function BookingsPage() {
 
   useEffect(() => { loadBookings() }, [loadBookings])
 
-  async function openBooking(b: Booking) {
+  async function openBooking(b: Pick<Booking, 'id'>) {
     const res = await fetch(`/api/bookings/${b.id}`)
     const data = await res.json()
     if (!res.ok) { showToast(data.error ?? 'Failed to load booking'); return }
@@ -87,6 +87,15 @@ export default function BookingsPage() {
     setShowCancel(false)
     setCancelForm({ reason: '', refundType: 'NONE', refundAmount: '', refundMode: 'CASH', refundBy: '' })
   }
+
+  // /bookings?open=<bookingId> (from the calendar) opens that booking straight away
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('open')
+    if (!id) return
+    window.history.replaceState(null, '', '/bookings')
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is only set after the fetch
+    openBooking({ id })
+  }, [])
 
   // The card's Bill button opens the booking detail modal, where
   // Generate Bill / Tourism Bill are available

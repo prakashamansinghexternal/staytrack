@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:dns": "node scripts/dev-dns.cjs",
     "build": "prisma migrate deploy && next build",
     "start": "next start",
     "lint": "eslint",

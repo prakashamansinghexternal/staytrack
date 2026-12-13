@@ -8,6 +8,20 @@ export class AvailabilityError extends Error {
   }
 }
 
+interface RoomSpan { checkin: Date; checkout: Date; rooms: number }
+
+/**
+ * Most rooms occupied at once from `from` onwards. Back-to-back stays reuse the same
+ * room, so they must not be added together. Occupancy only rises at a check-in, so
+ * checking the range start and each later check-in is enough.
+ */
+export function peakRooms(stays: RoomSpan[], from: Date): number {
+  const points = [from, ...stays.map(s => s.checkin).filter(d => d > from)]
+  return Math.max(...points.map(p =>
+    stays.reduce((sum, s) => (s.checkin <= p && s.checkout > p ? sum + s.rooms : sum), 0)
+  ))
+}
+
 async function bookedRoomsFor(hotelId: string, checkin: Date, checkout: Date, excludeLegId?: string) {
   const overlapping = await prisma.bookingLeg.findMany({
     where: {
@@ -16,9 +30,9 @@ async function bookedRoomsFor(hotelId: string, checkin: Date, checkout: Date, ex
       id: excludeLegId ? { not: excludeLegId } : undefined,
       AND: [{ checkin: { lt: checkout } }, { checkout: { gt: checkin } }],
     },
-    select: { rooms: true },
+    select: { rooms: true, checkin: true, checkout: true },
   })
-  return overlapping.reduce((sum: number, l: { rooms: number }) => sum + l.rooms, 0)
+  return peakRooms(overlapping, checkin)
 }
 
 export async function getAvailability(hotelId: string, checkin: Date, checkout: Date, excludeLegId?: string) {
