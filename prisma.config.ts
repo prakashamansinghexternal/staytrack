@@ -9,6 +9,8 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // Migrations take a session-level lock, which can get stuck on Neon's pooled
+    // connections and fail every later deploy. Dropping "-pooler" gives the direct host.
+    url: process.env["DATABASE_URL"]?.replace("-pooler.", "."),
   },
 });
