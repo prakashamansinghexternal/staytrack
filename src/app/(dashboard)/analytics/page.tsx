@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { fmtINR } from '@/lib/utils'
+import { daysBetween, toLocalDate } from '@/lib/calendar'
 import { useAppFileName } from '@/components/AppNameProvider'
 
 type PeriodKey = 'last-month' | 'current-month' | '3-months' | 'custom'
@@ -9,10 +10,10 @@ interface MonthData { label: string; revenue: number; bookings: number; collecte
 interface LocationData { name: string; revenue: number }
 interface PartnerData { name: string; count: number }
 interface RawBooking {
-  bookingRef: string; guestName: string; phone: string; location: string; hotel: string;
+  bookingRef: string; bookedOn: string; guestName: string; phone: string; location: string; hotel: string;
   legNo: number; totalLegs: number; legTotalCost: number; bookingTotalCost: number;
   advance: number; paid: number; pending: number; status: string;
-  checkin: string; checkout: string; createdBy: string; planType: string;
+  checkin: string; checkout: string; rooms: number; guests: number; childGuests: number; createdBy: string; planType: string;
 }
 interface RawExpense {
   date: string; hotel: string; location: string; category: string; description: string;
@@ -41,22 +42,30 @@ const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'custom', label: 'Custom Date' },
 ]
 
-function toISO(d: Date) { return d.toISOString().slice(0, 10) }
+/** '2026-11-30' (with or without a time part) → '30/11/2026' */
+function toDMY(date: string) { return date.slice(0, 10).split('-').reverse().join('/') }
+
+/** bookedOn is an exact time, so show the day on the user's clock */
+function bookedDate(b: RawBooking) { return toDMY(toLocalDate(new Date(b.bookedOn))) }
+
+function nightsOf(b: RawBooking) { return daysBetween(b.checkin.slice(0, 10), b.checkout.slice(0, 10)) }
 
 function getDateRange(p: PeriodKey): { from: string; to: string } | null {
   const today = new Date()
   if (p === 'last-month') {
     const from = new Date(today.getFullYear(), today.getMonth() - 1, 1)
     const to = new Date(today.getFullYear(), today.getMonth(), 0)
-    return { from: toISO(from), to: toISO(to) }
+    return { from: toLocalDate(from), to: toLocalDate(to) }
   }
   if (p === 'current-month') {
+    // Whole month, so guests arriving later this month are included
     const from = new Date(today.getFullYear(), today.getMonth(), 1)
-    return { from: toISO(from), to: toISO(today) }
+    const to = new Date(today.getFullYear(), today.getMonth() + 1, 0)
+    return { from: toLocalDate(from), to: toLocalDate(to) }
   }
   if (p === '3-months') {
     const from = new Date(today.getFullYear(), today.getMonth() - 2, 1)
-    return { from: toISO(from), to: toISO(today) }
+    return { from: toLocalDate(from), to: toLocalDate(today) }
   }
   return null
 }
@@ -97,6 +106,12 @@ export default function AnalyticsPage() {
     period === '3-months' ? '3 Months' :
     (customFrom && customTo) ? `${customFrom} to ${customTo}` : 'Custom'
 
+  const shownRange = period === 'custom'
+    ? (customFrom && customTo ? { from: customFrom, to: customTo } : null)
+    : getDateRange(period)
+  const periodHeading = (PERIODS.find(p => p.key === period)?.label ?? '') +
+    (shownRange ? ` (${toDMY(shownRange.from)} to ${toDMY(shownRange.to)})` : '')
+
   async function exportExcel() {
     if (!data) return
     const { utils, writeFile } = await import('xlsx')
@@ -129,14 +144,19 @@ export default function AnalyticsPage() {
     // Sheet 2: Bookings (one row per hotel stay; multi-hotel bookings span several rows)
     const bookingRows = data.rawBookings.map(b => ({
       'Booking Ref': b.bookingRef,
+      'Booking Date': bookedDate(b),
       'Stay': b.totalLegs > 1 ? `${b.legNo} of ${b.totalLegs}` : '1 of 1',
       'Guest Name': b.guestName,
       'Phone': b.phone,
       'Location': b.location,
       'Hotel': b.hotel,
       'Plan': b.planType,
-      'Check-in': b.checkin,
-      'Check-out': b.checkout,
+      'Check-in': toDMY(b.checkin),
+      'Check-out': toDMY(b.checkout),
+      'Nights': nightsOf(b),
+      'Rooms': b.rooms,
+      'Guests': b.guests,
+      'Children': b.childGuests,
       'Stay Cost': b.legTotalCost,
       'Booking Total': b.bookingTotalCost,
       'Advance': b.advance,
@@ -174,7 +194,7 @@ export default function AnalyticsPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
         <div>
           <div style={{ fontFamily: 'Syne, sans-serif', fontSize: '22px', color: '#1B3A2D', fontWeight: 800 }}>Analytics</div>
-          <div style={{ fontSize: '12px', color: '#718096' }}>Revenue & occupancy overview</div>
+          <div style={{ fontSize: '12px', color: '#718096' }}>Guests staying in the selected dates, same as the calendar</div>
         </div>
         <button onClick={exportExcel} style={btnOutline}>⬇ Export Excel</button>
       </div>
@@ -246,7 +266,7 @@ export default function AnalyticsPage() {
           {/* Hotel-wise P&L summary */}
           <div style={{ background: '#fff', borderRadius: '10px', border: '1px solid #D1DDD4', boxShadow: '0 2px 12px rgba(27,58,45,0.08)', marginBottom: '14px' }}>
             <div style={{ padding: '16px 16px 12px', fontWeight: 700, fontSize: '13px', color: '#1B3A2D', borderBottom: '1px solid #EAF0EC' }}>
-              Hotel-wise Summary · {periodLabel}
+              Hotel-wise Summary · {periodHeading}
             </div>
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
@@ -341,9 +361,9 @@ export default function AnalyticsPage() {
 
           {/* Detailed report table */}
           <div style={{ background: '#fff', borderRadius: '10px', border: '1px solid #D1DDD4', boxShadow: '0 2px 12px rgba(27,58,45,0.08)', marginTop: '14px' }}>
-            <div style={{ padding: '16px 16px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #EAF0EC' }}>
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#1B3A2D' }}>Detailed Report · {periodLabel}</div>
-              <button onClick={exportExcel} style={{ background: '#C9A84C', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
+            <div style={{ padding: '16px 16px 12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', borderBottom: '1px solid #EAF0EC' }}>
+              <div style={{ fontWeight: 700, fontSize: '13px', color: '#1B3A2D' }}>Detailed Report · {periodHeading}</div>
+              <button onClick={exportExcel} style={{ flexShrink: 0, whiteSpace: 'nowrap', background: '#C9A84C', color: '#fff', border: 'none', borderRadius: '6px', padding: '6px 14px', fontSize: '12px', fontWeight: 600, cursor: 'pointer', fontFamily: 'Inter, sans-serif' }}>
                 Download Excel
               </button>
             </div>
@@ -351,8 +371,8 @@ export default function AnalyticsPage() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
                 <thead>
                   <tr style={{ background: '#EAF0EC' }}>
-                    {['Ref', 'Client', 'Phone', 'Location', 'Stay Total', 'Advance', 'Paid', 'Pending', 'Status', 'Partner'].map(h => (
-                      <th key={h} style={{ padding: '8px', textAlign: ['Stay Total', 'Advance', 'Paid', 'Pending'].includes(h) ? 'right' : 'left', color: '#4A5568', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                    {['Ref', 'Booking Date', 'Client', 'Phone', 'Location', 'Check-in', 'Check-out', 'Nights', 'Rooms', 'Guests', 'Stay Total', 'Advance', 'Paid', 'Pending', 'Status', 'Partner'].map(h => (
+                      <th key={h} style={{ padding: '8px', textAlign: ['Nights', 'Rooms', 'Guests', 'Stay Total', 'Advance', 'Paid', 'Pending'].includes(h) ? 'right' : 'left', color: '#4A5568', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -362,9 +382,15 @@ export default function AnalyticsPage() {
                     return (
                       <tr key={`${b.bookingRef}-${b.legNo}`} style={{ borderBottom: '1px solid #EAF0EC' }}>
                         <td style={{ padding: '8px', color: '#718096', whiteSpace: 'nowrap' as const }}>{b.bookingRef}{b.totalLegs > 1 ? ` (${b.legNo}/${b.totalLegs})` : ''}</td>
+                        <td style={{ padding: '8px', whiteSpace: 'nowrap' as const }}>{bookedDate(b)}</td>
                         <td style={{ padding: '8px', fontWeight: 500 }}>{b.guestName}</td>
                         <td style={{ padding: '8px', color: '#718096' }}>{b.phone}</td>
                         <td style={{ padding: '8px' }}>{b.location}</td>
+                        <td style={{ padding: '8px', whiteSpace: 'nowrap' as const }}>{toDMY(b.checkin)}</td>
+                        <td style={{ padding: '8px', whiteSpace: 'nowrap' as const }}>{toDMY(b.checkout)}</td>
+                        <td style={{ padding: '8px', textAlign: 'right' as const }}>{nightsOf(b)}</td>
+                        <td style={{ padding: '8px', textAlign: 'right' as const }}>{b.rooms}</td>
+                        <td style={{ padding: '8px', textAlign: 'right' as const, whiteSpace: 'nowrap' as const }}>{b.guests}{b.childGuests > 0 ? ` + ${b.childGuests} child${b.childGuests > 1 ? 'ren' : ''}` : ''}</td>
                         <td style={{ padding: '8px', textAlign: 'right' as const }}>{fmtINR(b.legTotalCost)}</td>
                         <td style={{ padding: '8px', textAlign: 'right' as const, color: '#1E7E4E' }}>{fmtINR(b.advance)}</td>
                         <td style={{ padding: '8px', textAlign: 'right' as const, color: '#1E7E4E' }}>{fmtINR(b.paid)}</td>
@@ -376,7 +402,7 @@ export default function AnalyticsPage() {
                   })}
                   {data.rawBookings.length === 0 && (
                     <tr>
-                      <td colSpan={10} style={{ padding: '24px', textAlign: 'center', color: '#718096' }}>No bookings in this period</td>
+                      <td colSpan={16} style={{ padding: '24px', textAlign: 'center', color: '#718096' }}>No bookings in this period</td>
                     </tr>
                   )}
                 </tbody>
