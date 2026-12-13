@@ -170,29 +170,20 @@ export default function BillModal({ booking: b, paid, pending, onClose, onEditBo
                 <div style={{ color: '#718096' }}>Ph: {b.phone}</div>
                 {b.email && <div style={{ color: '#718096' }}>{b.email}</div>}
               </div>
-              {legs.length === 1 ? (
-                <div>
-                  <div style={{ fontWeight: 700, color: '#4A5568', marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>Property</div>
-                  <div style={{ fontWeight: 600 }}>{legs[0].hotel.name}</div>
-                  <div style={{ color: '#718096' }}>{legs[0].hotel.location}</div>
-                  {legs[0].hotel.managerName && <div style={{ color: '#718096' }}>Manager: {legs[0].hotel.managerName}</div>}
-                  {legs[0].hotel.managerPhone && <div style={{ color: '#718096' }}>Manager Ph: {legs[0].hotel.managerPhone}</div>}
-                  <div style={{ color: '#718096' }}>Check-in: {fmtDate(legs[0].checkin)}</div>
-                  <div style={{ color: '#718096' }}>Check-out: {fmtDate(legs[0].checkout)}</div>
-                  <div style={{ color: '#718096' }}>Rooms: {legs[0].rooms}</div>
-                </div>
-              ) : (
-                <div>
-                  <div style={{ fontWeight: 700, color: '#4A5568', marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>Itinerary</div>
-                  <div style={{ color: '#718096', marginBottom: '4px' }}>{fmtDate(legs[0].checkin)} to {fmtDate(legs[legs.length - 1].checkout)}</div>
-                  {legs.map((l, i) => (
-                    <div key={l.id} style={{ marginBottom: '3px' }}>
-                      <span style={{ fontWeight: 600 }}>{`${i + 1}. ${l.hotel.name}`}</span>
-                      <span style={{ color: '#718096' }}>{` · ${l.hotel.location} · ${fmtDate(l.checkin)} to ${fmtDate(l.checkout)} · ${l.rooms} room${l.rooms > 1 ? 's' : ''}`}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div>
+                <div style={{ fontWeight: 700, color: '#4A5568', marginBottom: '4px', fontSize: '11px', textTransform: 'uppercase' }}>{legs.length === 1 ? 'Property' : 'Itinerary'}</div>
+                {legs.map((l, i) => (
+                  <div key={l.id} style={{ marginTop: i > 0 ? '10px' : 0 }}>
+                    <div style={{ fontWeight: 600 }}>{legs.length > 1 ? `${i + 1}. ${l.hotel.name}` : l.hotel.name}</div>
+                    <div style={{ color: '#718096' }}>{l.hotel.location}</div>
+                    {l.hotel.managerName && <div style={{ color: '#718096' }}>{`Manager: ${l.hotel.managerName}`}</div>}
+                    {l.hotel.managerPhone && <div style={{ color: '#718096' }}>{`Manager Ph: ${l.hotel.managerPhone}`}</div>}
+                    <div style={{ color: '#718096' }}>{`Check-in: ${fmtDate(l.checkin)}`}</div>
+                    <div style={{ color: '#718096' }}>{`Check-out: ${fmtDate(l.checkout)}`}</div>
+                    <div style={{ color: '#718096' }}>{`Rooms: ${l.rooms}`}</div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {/* Line items */}
