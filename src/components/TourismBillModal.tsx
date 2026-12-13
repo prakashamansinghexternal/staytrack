@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { fmtDate } from '@/lib/utils'
 import { showToast } from './Toast'
-import { useAppName, useAppSubName } from '@/components/AppNameProvider'
+import { useAppName } from '@/components/AppNameProvider'
 
 interface Leg {
   id: string; order: number
@@ -21,7 +21,6 @@ function rs(n: number) {
 
 export default function TourismBillModal({ booking: b, onClose }: { booking: Booking; onClose: () => void }) {
   const appName = useAppName()
-  const appSubName = useAppSubName()
   const legs = [...b.legs].sort((x, y) => x.order - y.order)
 
   const [step, setStep] = useState<'input' | 'bill'>('input')
@@ -179,7 +178,6 @@ export default function TourismBillModal({ booking: b, onClose }: { booking: Boo
               <div>
                 {/* PDF-safe font: jsPDF doc.html only draws built-in fonts — Syne metrics leave big word gaps */}
                 <div style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px', color: '#1B3A2D', fontWeight: 800 }}>{appName}</div>
-                {appSubName && <div style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '11px', color: '#718096' }}>{appSubName}</div>}
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div style={{ fontWeight: 700, fontSize: '13px', color: '#1B3A2D' }}>{billNo}</div>

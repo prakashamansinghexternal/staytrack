@@ -2,7 +2,7 @@
 import { useState, Fragment } from 'react'
 import { fmtINR, fmtDate, nightsBetween, getPlanLabel } from '@/lib/utils'
 import { showToast } from '@/components/Toast'
-import { useAppName, useAppSubName } from '@/components/AppNameProvider'
+import { useAppName } from '@/components/AppNameProvider'
 
 interface Payment { amount: number }
 interface Leg {
@@ -32,7 +32,6 @@ export default function BillModal({ booking: b, paid, pending, onClose, onEditBo
   onEditBooking?: () => void
 }) {
   const appName = useAppName()
-  const appSubName = useAppSubName()
   const [step, setStep] = useState<'gst' | 'bill'>('gst')
   const [gstNo, setGstNo] = useState('')
   const [editing, setEditing] = useState(false)
@@ -152,7 +151,6 @@ export default function BillModal({ booking: b, paid, pending, onClose, onEditBo
               <div>
                 {/* PDF-safe font: jsPDF doc.html only draws built-in fonts — Syne metrics leave big word gaps */}
                 <div style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '18px', color: '#1B3A2D', fontWeight: 800, letterSpacing: 0 }}>{appName}</div>
-                {appSubName && <div style={{ fontFamily: 'Helvetica, Arial, sans-serif', fontSize: '11px', color: '#718096' }}>{appSubName}</div>}
               </div>
               <div style={{ textAlign: 'right' }}>
                 {b.cancelled && <div style={{ fontWeight: 800, fontSize: '13px', color: '#C0392B', border: '2px solid #C0392B', borderRadius: '4px', padding: '2px 8px', display: 'inline-block', marginBottom: '4px' }}>CANCELLED</div>}

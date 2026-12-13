@@ -1,20 +1,16 @@
 'use client'
 import { createContext, useContext } from 'react'
 
-const AppNameContext = createContext({ name: 'StayTrack', subName: '' })
+const AppNameContext = createContext({ name: 'StayTrack' })
 
-export function AppNameProvider({ name, subName = '', children }: { name: string; subName?: string; children: React.ReactNode }) {
-  return <AppNameContext.Provider value={{ name, subName }}>{children}</AppNameContext.Provider>
+export function AppNameProvider({ name, children }: { name: string; children: React.ReactNode }) {
+  return <AppNameContext.Provider value={{ name }}>{children}</AppNameContext.Provider>
 }
 
 export function useAppName() {
   return useContext(AppNameContext).name
 }
 
-// Optional tagline shown under the app name (APP_SUBNAME env var), '' when unset
-export function useAppSubName() {
-  return useContext(AppNameContext).subName
-}
 
 // App name with only alphanumerics, for Excel filenames (e.g. "StayTrack")
 export function useAppFileName() {
