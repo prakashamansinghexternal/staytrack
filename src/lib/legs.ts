@@ -41,8 +41,8 @@ export interface ComputedLeg {
   totalCost: number
 }
 
-/** Validates and prices one hotel-stay leg. Shared by booking create and edit. */
-export function computeLeg(input: LegInput, opts: { allowPastCheckin?: boolean } = {}): ComputedLeg {
+/** Validates and prices one hotel-stay leg. Past dates are allowed, so old bookings can be entered late. Shared by booking create and edit. */
+export function computeLeg(input: LegInput): ComputedLeg {
   const { hotelId, checkin, checkout, planType, ratePerUnit } = input
   if (!hotelId || !checkin || !checkout || !planType || !ratePerUnit) {
     throw new LegValidationError('Each stay needs a hotel, dates, plan, and rate')
@@ -55,13 +55,6 @@ export function computeLeg(input: LegInput, opts: { allowPastCheckin?: boolean }
   }
   if (checkoutDate <= checkinDate) {
     throw new LegValidationError('Check-out date must be after check-in date')
-  }
-  if (!opts.allowPastCheckin) {
-    const todayStart = new Date()
-    todayStart.setHours(0, 0, 0, 0)
-    if (checkinDate < todayStart) {
-      throw new LegValidationError('Check-in date cannot be in the past')
-    }
   }
 
   const nights = Math.max(1, Math.round((checkoutDate.getTime() - checkinDate.getTime()) / (1000 * 60 * 60 * 24)))

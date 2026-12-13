@@ -65,10 +65,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   let computedLegs
   try {
-    // Existing legs keep their original checkin-not-in-the-past leniency (ongoing/old
-    // bookings must stay editable); brand-new legs added during an edit still can't
-    // be booked into the past.
-    computedLegs = legInputs.map((l) => computeLeg(l, { allowPastCheckin: Boolean(l.id) }))
+    computedLegs = legInputs.map((l) => computeLeg(l))
 
     for (let i = 0; i < computedLegs.length; i++) {
       const leg = computedLegs[i]

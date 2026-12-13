@@ -110,7 +110,7 @@ export default function BookingCalendar({ month, onMonthChange, hotelId, onHotel
             aria-label="Hotel"
             value={activeHotelId}
             onChange={e => onHotelChange(e.target.value)}
-            style={{ flex: '1 1 200px', maxWidth: '360px', height: '40px', padding: '0 10px', border: '1.5px solid #D1DDD4', borderRadius: '10px', fontSize: '14px', background: '#fff', color: '#1B3A2D', fontFamily: 'Inter, sans-serif' }}
+            style={{ flex: '1 1 200px', maxWidth: '324px', height: '40px', padding: '0 10px', border: '1.5px solid #D1DDD4', borderRadius: '10px', fontSize: '14px', background: '#fff', color: '#1B3A2D', fontFamily: 'Inter, sans-serif' }}
           >
             <option value="all">All hotels</option>
             {hotels.map(h => <option key={h.id} value={h.id}>{h.name} — {h.location}</option>)}

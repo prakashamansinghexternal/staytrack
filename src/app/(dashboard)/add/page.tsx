@@ -125,12 +125,6 @@ function AddBookingForm() {
     setLegs(ls => ls.map(l => (l.uid === uid ? { ...l, [field]: value } : l)))
   }
 
-  // Checkin can't be in the past (for new stays); checkout must be at least the day after checkin
-  const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
-  function minCheckoutFor(checkin: string) {
-    const d = new Date(checkin); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10)
-  }
-
   function legCalc(l: LegForm) {
     const dateInvalid = Boolean(l.checkin && l.checkout && l.checkout <= l.checkin)
     const nights = l.checkin && l.checkout && !dateInvalid ? nightsBetween(l.checkin, l.checkout) : 0
@@ -144,8 +138,7 @@ function AddBookingForm() {
     const subtotal = (nights && rate ? calcSubtotal(l.planType, guests, rooms, rate, nights) : 0) + childAmount
     const taxAmount = Math.round(subtotal * tax / 100)
     const totalCost = subtotal + taxAmount
-    const checkinPast = Boolean(!l.id && l.checkin && l.checkin < todayStr)
-    return { dateInvalid, nights, rate, guests, children, childRate, childAmount, rooms, tax, subtotal, taxAmount, totalCost, checkinPast }
+    return { dateInvalid, nights, rate, guests, children, childRate, childAmount, rooms, tax, subtotal, taxAmount, totalCost }
   }
   const legCalcs = legs.map(legCalc)
   const grandTotal = legCalcs.reduce((s, c) => s + c.totalCost, 0)
@@ -165,7 +158,6 @@ function AddBookingForm() {
       if (!l.hotelId || !l.checkin || !l.checkout || !l.planType || !l.ratePerUnit) {
         showToast(`Fill all required fields for Stay ${i + 1}`); return
       }
-      if (c.checkinPast) { showToast(`Stay ${i + 1}: check-in date cannot be in the past`); return }
       if (c.dateInvalid) { showToast(`Stay ${i + 1}: check-out date must be after check-in date`); return }
       const avail = legAvailability[l.uid]
       if (avail && Number(l.rooms) > avail.available) {
@@ -268,17 +260,17 @@ function AddBookingForm() {
               <div style={row2}>
                 <div style={group}>
                   <label style={lbl}>Check-in *</label>
-                  <input style={{ ...inp, width: '85%' }} type="date" min={l.id ? undefined : todayStr} value={l.checkin} onChange={e => setLeg(l.uid, 'checkin', e.target.value)} />
+                  <input style={{ ...inp, width: '85%' }} type="date" value={l.checkin} onChange={e => setLeg(l.uid, 'checkin', e.target.value)} />
                 </div>
                 <div style={group}>
                   <label style={lbl}>Check-out *</label>
-                  <input style={{ ...inp, width: '85%' }} type="date" min={l.checkin ? minCheckoutFor(l.checkin) : undefined} value={l.checkout} onChange={e => setLeg(l.uid, 'checkout', e.target.value)} />
+                  <input style={{ ...inp, width: '85%' }} type="date" value={l.checkout} onChange={e => setLeg(l.uid, 'checkout', e.target.value)} />
                 </div>
               </div>
 
-              {(c.dateInvalid || c.checkinPast) && (
+              {c.dateInvalid && (
                 <div style={{ background: '#FDECEA', color: '#C0392B', borderRadius: '8px', padding: '8px 12px', fontSize: '13px', marginBottom: '12px', fontWeight: 600 }}>
-                  {c.checkinPast ? '✗ Check-in date cannot be in the past' : '✗ Check-out date must be after check-in date'}
+                  ✗ Check-out date must be after check-in date
                 </div>
               )}
 
